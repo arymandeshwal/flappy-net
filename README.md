@@ -71,7 +71,7 @@ v00, p00, p01 and p02 were only played on 1,000 games and failed all of them. p0
 
 ## Experiment 2: a game that needs a network
 
-One neuron is only a straight-line rule, so the first result could have been an if-else. The harder game follows the original Flappy Bird more closely: pipes come twice as fast, and the bird has to prepare for the next gap while it is still inside the current pipe.
+One neuron is only a straight-line rule, so the first result could have been an if-else. The harder game follows the original Flappy Bird more closely: there is half as much time between pipes, so the bird has to prepare for the next gap while it is still inside the current pipe.
 
 | On 10,000 new games | Passed |
 |---|---|

@@ -1,0 +1,10 @@
+{
+  "inputs": ["distance","heightDiff","speed","nextDrop"],
+  "neurons": [
+    {"id":"h1","act":"tanh","bias":0,"in":{"distance":0.36,"heightDiff":0.26,"speed":0.41,"nextDrop":-0.4}},
+    {"id":"h2","act":"tanh","bias":0.01,"in":{"distance":0.41,"heightDiff":-0.32,"speed":0.49,"nextDrop":0.32}},
+    {"id":"h3","act":"tanh","bias":-0.26,"in":{"distance":0.44,"heightDiff":-0.46,"speed":-0.47,"nextDrop":-0.18}},
+    {"id":"h4","act":"tanh","bias":-0.27,"in":{"distance":0.11,"heightDiff":-0.22,"speed":0.13,"nextDrop":-0.09}},
+    {"id":"flap","act":"linear","bias":-0.47,"in":{"h1":0.37,"h2":-0.36,"h3":-0.33,"h4":0.49}}
+  ]
+}

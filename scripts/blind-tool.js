@@ -1,22 +1,28 @@
 // The only tool the "without physics" Claude gets (an MCP server over stdin/stdout).
-// It accepts a network, plays 1,000,000 hidden games and answers with limited results:
-// games passed, average pipes, and which of four things the birds crashed into.
-// Full details go to experiments/without-physics/logs, which that Claude cannot read.
+// It accepts a network, plays many hidden games and answers with limited results:
+// games passed, average pipes, and what the birds crashed into.
+// Full details go to the experiment's logs, which that Claude cannot read.
+//   node blind-tool.js                          the easy game
+//   node blind-tool.js hard-without-physics     the harder game
 import path from "node:path";
 import readline from "node:readline";
 import { recordRun, readLines } from "../src/tracker.js";
-import { MILLION } from "../src/play.js";
+import { BIG, MILLION } from "../src/play.js";
+import { EXPERIMENTS, GAMES } from "../src/experiments.js";
 import { folder } from "../src/paths.js";
 
-const root = folder("without-physics");
+const SETUP = {
+  "without-physics": { batch: MILLION, maxRuns: 30, causes: ["top pipe", "bottom pipe", "floor", "ceiling"], time: "a minute or so" },
+  "hard-without-physics": { batch: BIG, maxRuns: 50, causes: ["top pipe", "bottom pipe", "floor"], time: "a few seconds" },
+};
+const experiment = process.argv[2] ?? "without-physics", root = folder(experiment);
+const { batch, maxRuns: MAX_RUNS, causes: CAUSES, time } = SETUP[experiment];
 
-const MAX_RUNS = 30;                       // not counting the starting network
-const COURSES = `${MILLION.first}-${MILLION.first + MILLION.count - 1}`;
-const CAUSES = ["top pipe", "bottom pipe", "floor", "ceiling"];
+const COURSES = `${batch.first}-${batch.first + batch.count - 1}`;
 
 const tool = {
   name: "run_network",
-  description: "Plays your network on 1,000,000 games and returns the results. Takes a minute or so. Send the complete network every time, not just the parts you changed.",
+  description: `Plays your network on ${batch.count.toLocaleString("en")} games and returns the results. Takes ${time}. Send the complete network every time, not just the parts you changed.`,
   inputSchema: {
     type: "object",
     required: ["reason", "network"],
@@ -26,7 +32,7 @@ const tool = {
         type: "object",
         required: ["inputs", "neurons"],
         properties: {
-          inputs: { type: "array", items: { type: "string", enum: ["distance", "heightDiff"] } },
+          inputs: { type: "array", items: { type: "string", enum: Object.keys(GAMES[EXPERIMENTS[experiment].game].INPUTS) } },
           neurons: {
             type: "array",
             description: 'In evaluation order. The last one must have id "flap".',
@@ -50,14 +56,14 @@ const tool = {
 const format = (n) => `{\n  "inputs": ${JSON.stringify(n.inputs)},\n  "neurons": [\n${n.neurons.map((x) => "    " + JSON.stringify({ id: x.id, act: x.act, bias: x.bias, in: x.in })).join(",\n")}\n  ]\n}\n`;
 
 async function play({ network, reason }) {
-  const used = readLines(path.join(root, "logs", "runs.jsonl")).filter((r) => r.courses === COURSES).length - 1;
+  const used = readLines(path.join(root, "logs", "runs.jsonl")).filter((r) => r.courses === COURSES).length - 1;       // the starting network does not count
   if (used >= MAX_RUNS) throw new Error(`All ${MAX_RUNS} runs are used. The experiment is over.`);
   if (!Array.isArray(network?.inputs) || !Array.isArray(network?.neurons)) throw new Error("The network needs an inputs list and a neurons list.");
   if (!String(reason ?? "").trim()) throw new Error("Give a reason for the change.");
-  const { version, run, causes } = await recordRun({ experiment: "without-physics", text: format(network), reason: String(reason), ...MILLION });
+  const { version, run, causes } = await recordRun({ experiment, text: format(network), reason: String(reason), ...batch });
   return [
     `Network ${version}, run ${used + 1} of ${MAX_RUNS}`,
-    `Games passed: ${run.passed} of ${MILLION.count}`,
+    `Games passed: ${run.passed} of ${batch.count}`,
     `Average pipes per game: ${run.averagePipes}`,
     `Crashes: ${CAUSES.map((c) => `${c} ${causes[c] ?? 0}`).join(", ")}`,
   ].join("\n");

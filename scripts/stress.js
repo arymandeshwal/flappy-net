@@ -13,7 +13,7 @@ const TEN_MILLION = { first: 4_000_000, count: 10_000_000 };
 
 const args = process.argv.slice(2), sizes = { million: MILLION, tenmillion: TEN_MILLION };
 const versions = args.filter((a) => !sizes[a]), { first, count } = sizes[args.find((a) => sizes[a])] ?? BIG;
-if (!versions.length || versions.some((v) => !/^([vp]\d\d|v1\.\d+)$/.test(v))) {
+if (!versions.length || versions.some((v) => !/^([vp]\d\d|[vp]1\.\d+)$/.test(v))) {
   console.error("Name one or more versions:  npm run stress -- p03 v06 [million or tenmillion]");
   process.exit(1);
 }
