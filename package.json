@@ -1,0 +1,16 @@
+{
+  "name": "flappy-net",
+  "version": "1.0.0",
+  "description": "A Flappy Bird neural network tuned by hand by Claude, with and without seeing the game's physics",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/server.js",
+    "play": "node scripts/play.js",
+    "stress": "node scripts/stress.js",
+    "trace": "node scripts/trace.js",
+    "beatable": "node scripts/beatable.js",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "game": { "command": "node", "args": ["../../../scripts/blind-tool.js"] }
+  }
+}

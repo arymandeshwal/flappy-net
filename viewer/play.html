@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Flappy Bird</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+         background: #17323b; color: #eaf4f4; font: 16px/1.4 system-ui, sans-serif; }
+  canvas { width: min(96vw, 86vh, 1000px); border-radius: 8px; cursor: pointer; touch-action: none; }
+  p { margin: 0; }
+  kbd { border: 1px solid #6d8d96; border-radius: 4px; padding: 0 6px; font: inherit; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1000" height="1024" aria-label="Flappy Bird game"></canvas>
+<p><kbd>Space</kbd> or click to flap &nbsp; <kbd>R</kbd> retry this course &nbsp; <kbd>N</kbd> new course</p>
+<script type="module">
+import { Game, C } from "/src/game.js";
+import { drawGame } from "/viewer/draw.js";
+
+const STEP = 1000 / C.FPS;
+const ctx = document.getElementById("c").getContext("2d");
+let game, prevY, state, flapQueued, best = 0, endedAt = 0, acc = 0, last = performance.now();
+
+function start(seed) {
+  game = new Game(seed);
+  prevY = game.y;
+  state = "ready";
+  flapQueued = false;
+}
+const randomCourse = () => Math.floor(Math.random() * 1000);
+
+function press() {
+  if (state === "over") {
+    if (performance.now() - endedAt > 500) start(randomCourse());
+    return;
+  }
+  if (state === "ready") { state = "playing"; acc = STEP; }
+  flapQueued = true;
+}
+addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) press(); }
+  if (e.code === "KeyR") start(game.seed);
+  if (e.code === "KeyN") start(randomCourse());
+});
+ctx.canvas.addEventListener("pointerdown", press);
+
+function text(s, y, size) {
+  ctx.font = `700 ${size}px system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.lineWidth = size / 6;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#17323b";
+  ctx.fillStyle = "#fff";
+  ctx.strokeText(s, C.W / 2, y);
+  ctx.fillText(s, C.W / 2, y);
+}
+
+function draw(a) {
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  drawGame(ctx, game, prevY + (game.y - prevY) * a, state === "playing" ? C.SPEED * (1 - a) : 0);
+  text(String(game.score), 48, 36);
+  if (state === "ready") text("Flap to start", 150, 22);
+  if (state === "over") {
+    text(game.dead ? (game.dead.cause === "floor" ? "Fell off the bottom" : game.dead.cause === "ceiling" ? "Flew off the top" : `Hit the ${game.dead.cause}`) : "100 pipes, you passed!", 170, 20);
+    text(`Best ${best}`, 200, 18);
+    text("Flap for a new course", 235, 18);
+  }
+  text(`Course ${game.seed}`, 500, 14);
+}
+
+function loop(now) {
+  acc += Math.min(now - last, 200);
+  last = now;
+  if (state !== "playing") acc = Math.min(acc, STEP);
+  while (state === "playing" && acc >= STEP) {
+    acc -= STEP;
+    prevY = game.y;
+    game.step(flapQueued);
+    flapQueued = false;
+    best = Math.max(best, game.score);
+    if (game.dead || game.score >= 100) { state = "over"; endedAt = now; }
+  }
+  draw(state === "playing" ? acc / STEP : 1);
+  requestAnimationFrame(loop);
+}
+start(randomCourse());
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

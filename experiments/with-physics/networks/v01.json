@@ -1,0 +1,10 @@
+{
+  "inputs": ["distance", "heightDiff"],
+  "neurons": [
+    { "id": "h1", "act": "tanh", "bias": -0.19, "in": { "distance": -0.16, "heightDiff": -0.14 } },
+    { "id": "h2", "act": "tanh", "bias": 0.15, "in": { "distance": -0.14, "heightDiff": -0.08 } },
+    { "id": "h3", "act": "tanh", "bias": -0.15, "in": { "distance": 0.1, "heightDiff": -0.32 } },
+    { "id": "h4", "act": "tanh", "bias": -2.2, "in": { "distance": 0, "heightDiff": 10 } },
+    { "id": "flap", "act": "linear", "bias": 0, "in": { "h1": 0, "h2": 0, "h3": 0, "h4": 1 } }
+  ]
+}

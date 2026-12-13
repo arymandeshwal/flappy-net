@@ -1,0 +1,9 @@
+{
+  "inputs": ["distance", "heightDiff"],
+  "neurons": [
+    { "id": "h1", "act": "tanh", "bias": -43, "in": { "distance": 200 } },
+    { "id": "h2", "act": "tanh", "bias": -13, "in": { "distance": 200 } },
+    { "id": "h4", "act": "tanh", "bias": -2.2, "in": { "heightDiff": 10 } },
+    { "id": "flap", "act": "linear", "bias": -0.4, "in": { "h1": -0.33, "h2": 0.73, "h4": 1 } }
+  ]
+}

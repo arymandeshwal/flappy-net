@@ -1,0 +1,6 @@
+{
+  "inputs": ["distance", "heightDiff"],
+  "neurons": [
+    { "id": "flap", "act": "linear", "bias": -0.355, "in": { "distance": 0.12, "heightDiff": 1 } }
+  ]
+}
