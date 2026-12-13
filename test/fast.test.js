@@ -25,3 +25,22 @@ for (const [name, spec] of Object.entries(networks)) {
     assert.deepEqual(await playMany(spec, 5000, 2000), total(playGames(spec, 5000, 2000)));
   });
 }
+
+// The same check for the harder game.
+const four = ["distance", "heightDiff", "speed", "nextDrop"];
+const hardNetworks = {
+  line: { inputs: four, neurons: [{ id: "flap", act: "linear", bias: -0.36, in: { heightDiff: 1, speed: 0.1 } }] },
+  "too high": { inputs: ["heightDiff"], neurons: [{ id: "flap", act: "linear", bias: 0, in: { heightDiff: 1 } }] },
+  "too low": { inputs: ["heightDiff"], neurons: [{ id: "flap", act: "linear", bias: -0.35, in: { heightDiff: 1 } }] },
+  "always flaps": { inputs: ["speed"], neurons: [{ id: "flap", act: "linear", bias: 50, in: { speed: 1 } }] },
+  "never flaps": { inputs: ["speed"], neurons: [{ id: "flap", act: "linear", bias: -50, in: { speed: 1 } }] },
+  "uses everything": { inputs: ["nextDrop", "speed", "heightDiff", "distance"], neurons: [
+    { id: "a", act: "relu", bias: 0.3, in: { nextDrop: 1, distance: -0.5 } },
+    { id: "b", act: "tanh", bias: 0, in: { nextDrop: -2, a: 1, speed: 0.4 } },
+    { id: "flap", act: "linear", bias: -0.3, in: { heightDiff: 1, speed: 0.1, a: -0.1, b: 0.04 } }] },
+};
+for (const [name, spec] of Object.entries(hardNetworks)) {
+  test(`same results, harder game: ${name}`, async () => {
+    assert.deepEqual(await playMany(spec, 5000, 2000, "hard"), total(playGames(spec, 5000, 2000, "hard")));
+  });
+}

@@ -6,7 +6,9 @@ import path from "node:path";
 import readline from "node:readline";
 import { recordRun, readLines } from "../src/tracker.js";
 import { MILLION } from "../src/play.js";
-import { WITHOUT as root } from "../src/paths.js";
+import { folder } from "../src/paths.js";
+
+const root = folder("without-physics");
 
 const MAX_RUNS = 30;                       // not counting the starting network
 const COURSES = `${MILLION.first}-${MILLION.first + MILLION.count - 1}`;
@@ -52,7 +54,7 @@ async function play({ network, reason }) {
   if (used >= MAX_RUNS) throw new Error(`All ${MAX_RUNS} runs are used. The experiment is over.`);
   if (!Array.isArray(network?.inputs) || !Array.isArray(network?.neurons)) throw new Error("The network needs an inputs list and a neurons list.");
   if (!String(reason ?? "").trim()) throw new Error("Give a reason for the change.");
-  const { version, run, causes } = await recordRun({ root, prefix: "p", text: format(network), reason: String(reason), ...MILLION });
+  const { version, run, causes } = await recordRun({ experiment: "without-physics", text: format(network), reason: String(reason), ...MILLION });
   return [
     `Network ${version}, run ${used + 1} of ${MAX_RUNS}`,
     `Games passed: ${run.passed} of ${MILLION.count}`,

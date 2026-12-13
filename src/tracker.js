@@ -6,14 +6,17 @@ import crypto from "node:crypto";
 import { Net } from "./net.js";
 import { diff, describe } from "./diff.js";
 import { playGames, playMany, total, GOAL } from "./play.js";
+import { GAMES as GAME_RULES, EXPERIMENTS } from "./experiments.js";
+import { folder } from "./paths.js";
 
 export const GAMES = 1000;
 export const readLines = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
 const hash = (text) => crypto.createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 16);
 
-// root: folder holding networks/ and logs/. prefix: "v" or "p". text: the network as JSON.
+// experiment: a name from experiments.js. text: the network as JSON.
 // Throws, before saving anything, if the network is invalid or a change has no reason.
-export async function recordRun({ root, prefix, text, reason = "", first = 0, count = GAMES }) {
+export async function recordRun({ experiment, text, reason = "", first = 0, count = GAMES }) {
+  const { game, version: nameOf } = EXPERIMENTS[experiment], root = folder(experiment);
   const at = (...p) => path.join(root, ...p);
   const changesFile = at("logs", "changes.jsonl"), runsFile = at("logs", "runs.jsonl");
   const changes = readLines(changesFile), runs = readLines(runsFile);
@@ -27,12 +30,12 @@ export async function recordRun({ root, prefix, text, reason = "", first = 0, co
   }
 
   const spec = JSON.parse(text), last = changes.at(-1);
-  new Net(spec);                           // throws if the network is invalid
+  new Net(spec, GAME_RULES[game].INPUTS);                           // throws if the network is invalid
   const edits = diff(last && JSON.parse(saved(last.version)), spec);
   let version = last?.version;
   if (edits.length) {
     if (!reason.trim()) throw new Error("The network changed. Give a reason:\n" + edits.map((e) => "  " + describe(e)).join("\n"));
-    version = prefix + String(changes.length).padStart(2, "0");
+    version = nameOf(changes.length);
     for (const d of ["networks", "logs/runs"]) fs.mkdirSync(at(d), { recursive: true });
     fs.writeFileSync(at("networks", `${version}.json`), text);
     const entry = { version, parent: last?.version ?? null, time: new Date().toISOString(), reason: reason.trim(), hash: hash(text), changes: edits };
@@ -40,8 +43,8 @@ export async function recordRun({ root, prefix, text, reason = "", first = 0, co
     changes.push(entry);
   }
 
-  const t = performance.now(), games = count > GAMES ? null : playGames(spec, first, count);
-  const sum = games ? total(games) : await playMany(spec, first, count);
+  const t = performance.now(), games = count > GAMES ? null : playGames(spec, first, count, game);
+  const sum = games ? total(games) : await playMany(spec, first, count, game);
   const nth = (n) => { let seen = 0; return sum.pipes.findIndex((c) => (seen += c) > n); };   // n-th lowest score
   const run = {
     run: runs.length + 1, version, time: new Date().toISOString(), courses: `${first}-${first + count - 1}`, games: count, goal: GOAL,

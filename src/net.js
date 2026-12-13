@@ -12,10 +12,10 @@ const ACT = {
 };
 
 export class Net {
-  constructor(spec) {
+  constructor(spec, inputs = INPUTS) {
     this.spec = spec;
-    for (const i of spec.inputs) if (!Object.hasOwn(INPUTS, i)) throw new Error(`unknown input "${i}"`);
-    this.read = spec.inputs.map((i) => INPUTS[i]);
+    for (const i of spec.inputs) if (!Object.hasOwn(inputs, i)) throw new Error(`unknown input "${i}"`);
+    this.read = spec.inputs.map((i) => inputs[i]);
     this.names = [...spec.inputs];
     if (new Set(this.names).size !== this.names.length) throw new Error("an input is listed twice");
     this.neurons = spec.neurons.map((n) => {

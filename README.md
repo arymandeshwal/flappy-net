@@ -2,7 +2,7 @@
 
 **Can Claude tune a neural network by hand?** No training, no gradient descent, no search scripts. Claude plays the games, reads how the birds crashed, edits the weights and tries again.
 
-It can. The final network is **one neuron with three numbers**, and it played **10 million games without a crash**.
+It can. On an easy version of the game, the final network is **one neuron with three numbers**. On a harder one, where a straight-line rule fails, it is **7 ReLU neurons and an output**. Both played **10 million games without a crash**.
 
 ![1,000 games running live next to the network that plays them](docs/live.gif)
 
@@ -12,7 +12,7 @@ flap if  heightDiff + 0.12 × distance > 0.355
 
 `heightDiff` is how far the bird is below the middle of the gap. `distance` is how far it is from clearing the pipe. Both are in pixels ÷ 100.
 
-## The experiment
+## Experiment 1: the easy game
 
 Two Claude sessions (both Opus 5.5) started from the same random-looking 17-number network. One could see everything. The other could not see the game's code or physics.
 
@@ -69,6 +69,26 @@ v00, p00, p01 and p02 were only played on 1,000 games and failed all of them. p0
 
 </details>
 
+## Experiment 2: a game that needs a network
+
+One neuron is only a straight-line rule, so the first result could have been an if-else. The harder game follows the original Flappy Bird more closely: pipes come twice as fast, and the bird has to prepare for the next gap while it is still inside the current pipe.
+
+| On 10,000 new games | Passed |
+|---|---|
+| Best straight line a 7-minute search could find | 38% |
+| **v1.4**, built by Claude from the physics | **100%** |
+| v1.4 with every ReLU made linear | 0% |
+
+| Version | Change | Passed out of 1,000 |
+|---|---|---|
+| v1.0 | One neuron: flap at the last safe moment | 356 |
+| v1.1 | Five ReLU neurons that time the flap before a lower gap | 600 |
+| v1.2 | Stop the bird diving before the first pipe | 927 |
+| v1.3 | Two biases changed | 999 |
+| **v1.4** | Fly slightly higher before a very high gap | **1,000** |
+
+v1.4 has 4 inputs, 7 ReLU neurons, 1 output and 25 numbers. Claude could see the physics, and had solved an early version of this game once before. Whether it can do the same without the physics is the next experiment.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) (tested with v24). There is nothing to install.
@@ -85,7 +105,8 @@ npm start
 | Command | What it does |
 |---|---|
 | `npm run play -- "reason"` | Play 1,000 games with `experiments/with-physics/network.json` and log the result |
-| `npm run stress -- v06 p12 million` | Test saved versions on 1 million games |
+| `npm run play -- hard "reason"` | The same for the harder game |
+| `npm run stress -- v06 v1.4 million` | Test saved versions on 1 million games |
 | `npm run trace -- p03 17` | Show the last moments of one game, frame by frame |
 | `npm run beatable` | Check that the courses can be beaten at all |
 | `npm test` | Run the tests |
@@ -106,12 +127,12 @@ experiments/  every network, change and run from both sessions
 test/         tests
 ```
 
-Full logs: [with physics](experiments/with-physics/logs/LOG.md) · [without physics](experiments/without-physics/logs/LOG.md)
+Full logs: [with physics](experiments/with-physics/logs/LOG.md) · [without physics](experiments/without-physics/logs/LOG.md) · [harder game, with physics](experiments/hard-with-physics/logs/LOG.md)
 
 ## Keep in mind
 
 - This is **one attempt each**, on a simple game.
-- The comparison is not only about physics. The session that could see everything had also tuned a network for an earlier version of the game, and could see exactly where birds crashed.
+- In experiment 1, the comparison is not only about physics. The session that could see everything had also tuned a network for an earlier version of the game, and could see exactly where birds crashed.
 - The blind session was three separate sessions. Each was given the earlier results and a larger number of games.
 - Claude already knows roughly how Flappy Bird works.
 
@@ -121,7 +142,7 @@ Having a language model write network weights directly is now called [weight-spa
 
 ## Credits
 
-Game sizes, physics and artwork come from [FlappyLearning](https://github.com/xviniette/FlappyLearning) by Vincent Bazia (MIT, [license](viewer/img/LICENSE.txt)).
+The easy game's sizes and physics, and all artwork, come from [FlappyLearning](https://github.com/xviniette/FlappyLearning) by Vincent Bazia (MIT, [license](viewer/img/LICENSE.txt)). The harder game's sizes and physics follow [FlapPyBird](https://github.com/sourabhv/FlapPyBird) (MIT).
 
 ## License
 

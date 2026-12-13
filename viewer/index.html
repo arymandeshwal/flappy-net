@@ -51,13 +51,13 @@
   <div id="gridBox"><canvas id="grid" aria-label="All 1,000 games. Click one to watch it."></canvas></div>
   <aside>
     <section><h2 id="focusTitle">Game</h2><canvas id="focus" width="720" height="738"></canvas></section>
-    <section><h2>Network</h2><canvas id="net"></canvas></section>
+    <section><h2>Network</h2><canvas id="net"></canvas><p id="netHint" style="font-size:14px;color:var(--dim)" hidden>Point at a neuron to see its weights.</p></section>
     <section><h2>Logged result</h2><p id="logged"></p></section>
     <section><h2 id="changeTitle">Changes</h2><p id="reason"></p><ul id="changes"></ul></section>
   </aside>
 </main>
 <script type="module">
-import { Game, C } from "/src/game.js";
+import { GAMES as RULES, EXPERIMENTS } from "/src/experiments.js";
 import { Net } from "/src/net.js";
 import { describe } from "/src/diff.js";
 import { drawGame } from "/viewer/draw.js";
@@ -65,10 +65,11 @@ import { drawGame } from "/viewer/draw.js";
 const $ = (id) => document.getElementById(id);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const COL = Object.fromEntries(["bg", "panel", "line", "ink", "dim", "sky", "pass", "crash", "pos", "neg"].map((k) => [k, css("--" + k)]));
-const GAMES = 1000, GOAL = 100, VIEW_W = 340;   // each tile shows the 340px around the bird
+const GAMES = 1000, GOAL = 100;
+let Game, C, VIEW_W;                       // the game being shown; a tile shows VIEW_W px around its bird
 const grid = $("grid"), g2 = grid.getContext("2d"), f2 = $("focus").getContext("2d"), n2 = $("net").getContext("2d");
 
-let experiment = location.hash === "#without-physics" ? "without-physics" : "with-physics", log = { changes: [], runs: [] }, version = null, net, games = [], finished = 0, passed = 0;
+let experiment = Object.hasOwn(EXPERIMENTS, location.hash.slice(1)) ? location.hash.slice(1) : "with-physics", log = { changes: [], runs: [] }, version = null, net, games = [], finished = 0, passed = 0;
 let focus = 0, picked = false, speed = 1, acc = 0, last = performance.now(), layout;
 const done = (g) => g.dead || g.score >= GOAL;
 
@@ -92,7 +93,10 @@ async function load(v) {
   if (!r.ok) throw new Error(`could not load ${v}`);
   const spec = await r.json();
   if (from !== experiment) return;         // switched while loading
-  net = new Net(spec);
+  const rules = RULES[EXPERIMENTS[from].game];
+  ({ Game, C } = rules);
+  VIEW_W = Math.min(C.W, 340);
+  net = new Net(spec, rules.INPUTS);
   version = v;
   $("version").value = v;
   $("net").setAttribute("aria-label", `Network ${v}: ${net.names.join(", ")}`);
@@ -158,14 +162,19 @@ grid.addEventListener("click", (e) => {
 
 // ---------- one game ----------
 function drawFocus() {
-  const g = games[focus], s = 720 / C.W;
+  const g = games[focus], el = $("focus"), h = Math.round((720 * C.H) / C.W), s = 720 / C.W;
+  if (el.height !== h) { el.height = h; el.style.width = C.W < 400 ? "62%" : "100%"; }
   f2.setTransform(s, 0, 0, s, 0, 0);
-  drawGame(f2, g);
+  drawGame(f2, g, g.y, 0, C);
   $("focusTitle").textContent = `Course ${focus}: ${g.score} ${g.score === 1 ? "pipe" : "pipes"}` +
     (g.dead ? `, ${{ floor: "fell off the bottom", ceiling: "flew off the top" }[g.dead.cause] ?? "hit the " + g.dead.cause}` : done(g) ? ", passed" : "");
 }
 
 // ---------- network ----------
+const NAMES = { heightDiff: "height diff", nextDrop: "next drop", noDrop: "no drop" };
+let mouse = null;                          // pointer position over the network drawing
+$("net").addEventListener("pointermove", (e) => (mouse = { x: e.offsetX, y: e.offsetY }));
+$("net").addEventListener("pointerleave", () => (mouse = null));
 function drawNet() {
   const el = $("net"), dpr = devicePixelRatio || 1, W = el.clientWidth;
   const depth = {};
@@ -179,6 +188,10 @@ function drawNet() {
   n2.clearRect(0, 0, W, H);
   const pos = {}, left = 40, right = 42;
   layers.forEach((l, d) => l.forEach((name, i) => (pos[name] = { x: left + ((W - left - right) * d) / (layers.length - 1), y: (H - 14) * ((i + 0.5) / l.length) })));
+  // big networks are unreadable with every weight written out, so show one neuron's at a time
+  const crowded = net.neurons.reduce((a, n) => a + n.from.length, 0) > 14;
+  const near = crowded && mouse ? net.names.find((name) => Math.hypot(pos[name].x - mouse.x, pos[name].y - mouse.y) < 24) : null;
+  $("netHint").hidden = !crowded;
   const value = {};
   net.decide(games[focus]);
   net.names.forEach((name, i) => (value[name] = net.values[i]));
@@ -188,11 +201,12 @@ function drawNet() {
   for (const n of net.spec.neurons) Object.entries(n.in).forEach(([from, w], k, all) => {
     const a = pos[from], b = pos[n.id];
     n2.strokeStyle = w < 0 ? COL.neg : COL.pos;
-    n2.globalAlpha = w === 0 ? 0.15 : 0.85;
+    const mine = !near || near === from || near === n.id;
+    n2.globalAlpha = w === 0 || !mine ? 0.12 : 0.85;
     n2.lineWidth = Math.min(7, 0.8 + Math.abs(w) * 1.6);
     n2.beginPath(); n2.moveTo(a.x, a.y); n2.lineTo(b.x, b.y); n2.stroke();
     const many = layers[depth[n.id]].length > 1, t = many ? 0.3 + (0.3 * k) / Math.max(1, all.length - 1) : 0.5;
-    labels.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, text: exact(w), color: w < 0 ? COL.neg : COL.pos });
+    if (!crowded || (near && mine)) labels.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, text: exact(w), color: w < 0 ? COL.neg : COL.pos });
   });
   n2.globalAlpha = 1;
   n2.textAlign = "center"; n2.textBaseline = "middle";
@@ -214,7 +228,7 @@ function drawNet() {
     n2.fillStyle = COL.ink; n2.fillText(num(v), x, y);
     n2.font = "12px system-ui, sans-serif";
     n2.fillStyle = COL.dim;
-    const n = net.spec.neurons.find((n) => n.id === name), label = ({ heightDiff: "height diff" }[name] ?? name) + (n ? `, bias ${exact(n.bias)}` : "");
+    const n = net.spec.neurons.find((n) => n.id === name), label = (NAMES[name] ?? name) + (n && (!crowded || near === name) ? `, bias ${exact(n.bias)}` : "");
     n2.lineWidth = 4; n2.strokeText(label, x, y + 26);
     n2.fillText(label, x, y + 26);
   }
@@ -251,7 +265,7 @@ async function poll() {
 }
 
 // ---------- controls ----------
-for (const [name, id] of [["With physics", "with-physics"], ["Without physics", "without-physics"]]) {
+for (const [id, { label: name }] of Object.entries(EXPERIMENTS)) {
   const b = Object.assign(document.createElement("button"), { textContent: name });
   b.setAttribute("aria-pressed", id === experiment);
   b.onclick = () => {

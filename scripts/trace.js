@@ -1,11 +1,12 @@
 // Prints the last frames of one game, with every neuron's value.
 //   npm run trace -- v00 17        version, course, optional number of frames
 import fs from "node:fs";
-import { Game } from "../src/game.js";
+import { EXPERIMENTS, GAMES, experimentOf } from "../src/experiments.js";
 import { Net } from "../src/net.js";
 import { networkFile } from "../src/paths.js";
 const [version, course, count = 40] = process.argv.slice(2);
-const net = new Net(JSON.parse(fs.readFileSync(networkFile(version), "utf8")));
+const { Game, INPUTS } = GAMES[EXPERIMENTS[experimentOf(version)].game];
+const net = new Net(JSON.parse(fs.readFileSync(networkFile(version), "utf8")), INPUTS);
 const g = new Game(Number(course)), rows = [];
 while (!g.dead && g.score < 100) {
   const flap = net.decide(g);
