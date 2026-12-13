@@ -2,7 +2,7 @@
 
 **Can Claude tune a neural network by hand?** No training, no gradient descent, no search scripts. Claude plays the games, reads how the birds crashed, edits the weights and tries again.
 
-It can. On an easy version of the game, the final network is **one neuron with three numbers**. On a harder one, where a straight-line rule fails, it is **7 ReLU neurons and an output**. Both played **10 million games without a crash**.
+It can. On an easy version of the game, the final network is **one neuron with three numbers**. On a harder one, where a straight-line rule fails, two Claude sessions each built a different **8-neuron network**, one of them without seeing the game's code. All three played **10 million games without a crash**.
 
 ![1,000 games running live next to the network that plays them](docs/live.gif)
 
@@ -73,13 +73,24 @@ v00, p00, p01 and p02 were only played on 1,000 games and failed all of them. p0
 
 One neuron is only a straight-line rule, so the first result could have been an if-else. The harder game follows the original Flappy Bird more closely: there is half as much time between pipes, so the bird has to prepare for the next gap while it is still inside the current pipe.
 
-| On 10,000 new games | Passed |
-|---|---|
-| Best straight line a 7-minute search could find | 38% |
-| **v1.4**, built by Claude from the physics | **100%** |
-| v1.4 with every ReLU made linear | 0% |
+| | Best straight line found | With physics (v1.4) | Without physics (p1.58) |
+|---|---|---|---|
+| **100,000 new games passed** | 35% | 100% | 100% |
+| **Crashes in 10 million new games** | not run | **0** | **0** |
+| **Every activation made linear** | | 0% passed | 0% passed |
+| **Neurons, numbers** | 1, 5 | 8, 25 | 8, 23 |
+| **Edits after the first version** | | 4 | 58 |
 
-| Version | Change | Passed out of 1,000 |
+The two designs are different. v1.4 picks the right moment to flap inside each pipe. p1.58 follows an imaginary climb line to the entrance, makes one last flap and coasts through.
+
+The blind session was stuck near 51% for a long time, then dropped its design and started over. Two runs later it passed everything.
+
+**It was not fully blind.** It never saw the code, but it recognised the game's physics as those of common Flappy Bird clones and planned with them. It also got one correction along the way: the task had not said that the first gap starts further away than the others.
+
+<details>
+<summary><b>How each session got there</b></summary>
+
+| With physics | Change | Passed out of 1,000 |
 |---|---|---|
 | v1.0 | One neuron: flap at the last safe moment | 356 |
 | v1.1 | Five ReLU neurons that time the flap before a lower gap | 600 |
@@ -87,7 +98,17 @@ One neuron is only a straight-line rule, so the first result could have been an 
 | v1.3 | Two biases changed | 999 |
 | **v1.4** | Fly slightly higher before a very high gap | **1,000** |
 
-v1.4 has 4 inputs, 7 ReLU neurons, 1 output and 25 numbers. Claude could see the physics, and had solved an early version of this game once before. Whether it can do the same without the physics is the next experiment.
+| Without physics | Change | Passed out of 100,000 |
+|---|---|---|
+| p1.0 | Small arbitrary weights | 0 |
+| p1.10 | Height only | 6,390 |
+| p1.12 | Hold back flaps before a lower gap | 9,800 |
+| p1.44 | Add a little speed | 39,627 |
+| p1.50 | Fine-tuning | 51,348 |
+| p1.57 | New design: the climb line | 52,128 |
+| **p1.58** | Start climbing early before a much higher gap | **100,000** |
+
+</details>
 
 ## Run it
 
@@ -115,7 +136,7 @@ To tune it yourself, edit `network.json` and run `play`. Every changed weight, c
 
 ## How the blind session was kept blind
 
-It had a single tool: send a network, get four lines back. It had no files, no terminal and no internet, and the game ran out of its sight. The exact instructions and start command are in [`experiments/without-physics/session`](experiments/without-physics/session).
+Each blind session had a single tool: send a network, get a few lines back. It had no files, no terminal and no internet, and the game ran out of its sight. The exact instructions and start command are in [easy game](experiments/without-physics/session) and [harder game](experiments/hard-without-physics/session).
 
 ## Project structure
 
@@ -127,13 +148,14 @@ experiments/  every network, change and run from both sessions
 test/         tests
 ```
 
-Full logs: [with physics](experiments/with-physics/logs/LOG.md) · [without physics](experiments/without-physics/logs/LOG.md) · [harder game, with physics](experiments/hard-with-physics/logs/LOG.md)
+Full logs: [with physics](experiments/with-physics/logs/LOG.md) · [without physics](experiments/without-physics/logs/LOG.md) · [harder game, with physics](experiments/hard-with-physics/logs/LOG.md) · [harder game, without physics](experiments/hard-without-physics/logs/LOG.md)
 
 ## Keep in mind
 
 - This is **one attempt each**, on a simple game.
 - In experiment 1, the comparison is not only about physics. The session that could see everything had also tuned a network for an earlier version of the game, and could see exactly where birds crashed.
-- The blind session was three separate sessions. Each was given the earlier results and a larger number of games.
+- With physics, Claude had solved an early version of the harder game once before.
+- In experiment 1, the blind session was three separate sessions. Each was given the earlier results and a larger number of games.
 - Claude already knows roughly how Flappy Bird works.
 
 ## Related work

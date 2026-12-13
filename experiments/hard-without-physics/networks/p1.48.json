@@ -1,0 +1,8 @@
+{
+  "inputs": ["distance","heightDiff","speed","nextDrop"],
+  "neurons": [
+    {"id":"far","act":"relu","bias":-4.2,"in":{"distance":1}},
+    {"id":"dive","act":"relu","bias":0,"in":{"nextDrop":1,"distance":-7}},
+    {"id":"flap","act":"linear","bias":-0.39,"in":{"heightDiff":1,"speed":0.15,"far":-20,"dive":-1}}
+  ]
+}

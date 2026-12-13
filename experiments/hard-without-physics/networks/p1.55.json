@@ -1,0 +1,13 @@
+{
+  "inputs": ["distance","heightDiff","speed","nextDrop"],
+  "neurons": [
+    {"id":"low","act":"sigmoid","bias":-12,"in":{"nextDrop":20}},
+    {"id":"s1","act":"sigmoid","bias":-54,"in":{"distance":60}},
+    {"id":"s2","act":"sigmoid","bias":-69,"in":{"distance":60}},
+    {"id":"rising","act":"sigmoid","bias":0,"in":{"speed":-20}},
+    {"id":"climb","act":"relu","bias":-2,"in":{"low":1,"s1":1,"s2":-1,"rising":1}},
+    {"id":"far","act":"relu","bias":-4.2,"in":{"distance":1}},
+    {"id":"dive","act":"relu","bias":0,"in":{"nextDrop":1,"distance":-7}},
+    {"id":"flap","act":"linear","bias":-0.395,"in":{"heightDiff":1,"speed":0.13,"far":-20,"dive":-1,"climb":0.15}}
+  ]
+}

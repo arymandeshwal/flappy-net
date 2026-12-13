@@ -13,7 +13,7 @@ import { folder } from "../src/paths.js";
 
 const SETUP = {
   "without-physics": { batch: MILLION, maxRuns: 30, causes: ["top pipe", "bottom pipe", "floor", "ceiling"], time: "a minute or so" },
-  "hard-without-physics": { batch: BIG, maxRuns: 50, causes: ["top pipe", "bottom pipe", "floor"], time: "a few seconds" },
+  "hard-without-physics": { batch: BIG, maxRuns: 150, causes: ["top pipe", "bottom pipe", "floor"], time: "a few seconds" },
 };
 const experiment = process.argv[2] ?? "without-physics", root = folder(experiment);
 const { batch, maxRuns: MAX_RUNS, causes: CAUSES, time } = SETUP[experiment];
