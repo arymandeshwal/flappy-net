@@ -4,6 +4,8 @@
 
 It can. On an easy version of the game, the final network is **one neuron with three numbers**. On a harder one, where a straight-line rule fails, two Claude sessions each built a different **8-neuron network**, one of them without seeing the game's code. All three played **10 million games without a crash**.
 
+**Read the story and try the live demo: [I asked Claude to build a neural network by hand. Then I hid the code.](https://www.arymandeshwal.dev/articles/flappy-net/)**
+
 ![1,000 games running live next to the network that plays them](docs/live.gif)
 
 ```
@@ -75,17 +77,17 @@ One neuron is only a straight-line rule, so the first result could have been an 
 
 | | Best straight line found | With physics (v1.4) | Without physics (p1.58) |
 |---|---|---|---|
-| **100,000 new games passed** | 35% | 100% | 100% |
+| **100,000 new games passed** | 36% | 100% | 100% |
 | **Crashes in 10 million new games** | not run | **0** | **0** |
 | **Every activation made linear** | | 0% passed | 0% passed |
 | **Neurons, numbers** | 1, 5 | 8, 25 | 8, 23 |
-| **Edits after the first version** | | 4 | 58 |
+| **Versions written** | | 5 | 58 |
 
 The two designs are different. v1.4 picks the right moment to flap inside each pipe. p1.58 follows an imaginary climb line to the entrance, makes one last flap and coasts through.
 
 The blind session was stuck near 51% for a long time, then dropped its design and started over. Two runs later it passed everything.
 
-**It was not fully blind.** It never saw the code, but it recognised the game's physics as those of common Flappy Bird clones and planned with them. It also got one correction along the way: the task had not said that the first gap starts further away than the others.
+**It was not fully blind.** It never saw the code, but it recognised the game's physics as those of common Flappy Bird clones and planned with them. It also got one correction along the way: the task had not said that the first gap starts further away than the others. That message included how far apart the other gaps are, the only measurement it was ever given.
 
 <details>
 <summary><b>How each session got there</b></summary>
