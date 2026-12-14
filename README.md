@@ -1,116 +1,53 @@
 # Flappy Net
 
-**Can Claude tune a neural network by hand?** No training, no gradient descent, no search scripts. Claude plays the games, reads how the birds crashed, edits the weights and tries again.
+**Can Claude build a neural network by hand?** No training, no gradient descent. Claude plays the games, looks at the crashes, and edits the network itself: the neurons, the connections and every weight.
 
-It can. On an easy version of the game, the final network is **one neuron with three numbers**. On a harder one, where a straight-line rule fails, two Claude sessions each built a different **8-neuron network**, one of them without seeing the game's code. All three played **10 million games without a crash**.
+It can. Two Claude sessions (Opus 5.5) each built an **8-neuron network** that played **10 million games of Flappy Bird without a crash**. One of them never saw the game's code.
 
-**Read the story and try the live demo: [I asked Claude to build a neural network by hand. Then I hid the code.](https://www.arymandeshwal.dev/articles/flappy-net/)**
+### [Read the article and try the live demo →](https://www.arymandeshwal.dev/articles/flappy-net/)
 
-![1,000 games running live next to the network that plays them](docs/live.gif)
+![1,000 games running live, with one of them enlarged and the network that flies it](docs/live.gif)
 
-```
-flap if  heightDiff + 0.12 × distance > 0.355
-```
+## Results
 
-`heightDiff` is how far the bird is below the middle of the gap. `distance` is how far it is from clearing the pipe. Both are in pixels ÷ 100.
+A game is passed at 100 pipes.
 
-## Experiment 1: the easy game
-
-Two Claude sessions (both Opus 5.5) started from the same random-looking 17-number network. One could see everything. The other could not see the game's code or physics.
-
-| | With physics | Without physics |
-|---|---|---|
-| **Sees after each run** | Everything, including near misses in pixels | Games passed, average pipes, crash types |
-| **Edits to the final network** | 6 | 12 |
-| **Final network** | 1 neuron, 3 numbers | 1 neuron, 3 numbers |
-| **Crashes in 10 million new games** | **0** | **9** |
-
-A game is passed at 100 pipes. Both sessions arrived at the same design on their own: fly a little higher on the way in, and lower near the exit.
-
-## What we learned
-
-- **Crash types are enough to steer by.** "All top pipe" means flap lower. "All bottom pipe" means flap higher.
-- **Claude recovered from its own mistake.** The blind session connected `distance` the wrong way round, saw 32,274 crashes, and reversed it.
-- **Small tests mislead.** One network passed 100,000 games in a row, then failed 68 of the next million.
-- **Seeing the physics helped with the last few crashes.** Near misses show how much room is left. Crash counts don't.
-
-<details>
-<summary><b>Every version, scored on the same 1 million games</b></summary>
-
-**With physics**
-
-| Version | Change | Numbers | Crashes |
+| | One linear neuron | With the code | Without the code |
 |---|---|---|---|
-| v00 | Small arbitrary weights | 17 | All |
-| v01 | Flap 22px below the gap's middle | 17 | 1,003 |
-| v02 | Avoid flapping just before the exit | 17 | 0 |
-| v03 | Remove the parts that did nothing | 10 | 0 |
-| v04 | One neuron, height only | 2 | 68 |
-| v05 | Trigger slightly lower | 2 | 19 |
-| **v06** | Add distance back as one connection | **3** | **0** |
+| **Network** | best one found | v1.4 | p1.58 |
+| **Passed, 100,000 new games** | 36% | 100% | 100% |
+| **Crashes, 10 million new games** | | **0** | **0** |
+| **Every neuron made linear** | | 0% passed | 0% passed |
+| **Size** | 1 neuron | 8 neurons, 25 numbers | 8 neurons, 23 numbers |
+| **Games per run while building** | | 1,000, plus a few bigger tests | 100,000 |
 
-**Without physics**
+## Two networks, two ideas
 
-| Version | Flap when `heightDiff` is above | Numbers | Crashes |
-|---|---|---|---|
-| p00 | Same start as v00 | 17 | All |
-| p01 | 0 | 2 | All |
-| p02 | 0.1 | 2 | All |
-| p03 | 0.2 | 2 | 1,523 |
-| p04 | 0.22 | 2 | 1,003 |
-| p05 | 0.25 | 2 | 395 |
-| p06 | 0.29 | 2 | 68 |
-| p07 | 0.32 | 2 | 16,872 |
-| p08 | 0.30 | 2 | 29 |
-| p09 | 0.308 | 2 | 311 |
-| p10 | 0.30 + 0.03 × distance | 3 | 32,274 |
-| p11 | 0.31 − 0.03 × distance | 3 | 21 |
-| **p12** | 0.325 − 0.07 × distance | **3** | **0** |
+### With the code
 
-v00, p00, p01 and p02 were only played on 1,000 games and failed all of them. p07 to p12 were tuned on these same 1 million games, so the 10-million-game test above is the fair comparison.
+It flaps a second time on the way into a pipe, so it is already falling when it leaves. The single neuron (dashed) flaps too late and hits the next pipe.
+
+<img src="docs/flight-with-code.png" width="560" alt="Two flights through the same pipes: the baseline crashes, Claude's network drops into the low gap">
+
+<details><summary>The network</summary>
+
+![Four inputs, seven ReLU neurons and one output](docs/network-with-code.png)
 
 </details>
 
-## Experiment 2: a game that needs a network
+### Without the code
 
-One neuron is only a straight-line rule, so the first result could have been an if-else. The harder game follows the original Flappy Bird more closely: there is half as much time between pipes, so the bird has to prepare for the next gap while it is still inside the current pipe.
+It drops until it meets an imaginary line, flaps its way up along it, and coasts through the pipe. The dashed line is exactly where the network's weights put it.
 
-| | Best straight line found | With physics (v1.4) | Without physics (p1.58) |
-|---|---|---|---|
-| **100,000 new games passed** | 36% | 100% | 100% |
-| **Crashes in 10 million new games** | not run | **0** | **0** |
-| **Every activation made linear** | | 0% passed | 0% passed |
-| **Neurons, numbers** | 1, 5 | 8, 25 | 8, 23 |
-| **Versions written** | | 5 | 58 |
+<img src="docs/flight-without-code.png" width="560" alt="The bird follows a straight line up to each gap">
 
-The two designs are different. v1.4 picks the right moment to flap inside each pipe. p1.58 follows an imaginary climb line to the entrance, makes one last flap and coasts through.
+<details><summary>The network</summary>
 
-The blind session was stuck near 51% for a long time, then dropped its design and started over. Two runs later it passed everything.
-
-**It was not fully blind.** It never saw the code, but it recognised the game's physics as those of common Flappy Bird clones and planned with them. It also got one correction along the way: the task had not said that the first gap starts further away than the others. That message included how far apart the other gaps are, the only measurement it was ever given.
-
-<details>
-<summary><b>How each session got there</b></summary>
-
-| With physics | Change | Passed out of 1,000 |
-|---|---|---|
-| v1.0 | One neuron: flap at the last safe moment | 356 |
-| v1.1 | Five ReLU neurons that time the flap before a lower gap | 600 |
-| v1.2 | Stop the bird diving before the first pipe | 927 |
-| v1.3 | Two biases changed | 999 |
-| **v1.4** | Fly slightly higher before a very high gap | **1,000** |
-
-| Without physics | Change | Passed out of 100,000 |
-|---|---|---|
-| p1.0 | Small arbitrary weights | 0 |
-| p1.10 | Height only | 6,390 |
-| p1.12 | Hold back flaps before a lower gap | 9,800 |
-| p1.44 | Add a little speed | 39,627 |
-| p1.50 | Fine-tuning | 51,348 |
-| p1.57 | New design: the climb line | 52,128 |
-| **p1.58** | Start climbing early before a much higher gap | **100,000** |
+![Four inputs, five sigmoid and two ReLU neurons, and one output](docs/network-without-code.png)
 
 </details>
+
+Solid lines push the next neuron up, dashed lines hold it down.
 
 ## Run it
 
@@ -120,54 +57,55 @@ You need [Node.js](https://nodejs.org) (tested with v24). There is nothing to in
 npm start
 ```
 
-| Open | To |
-|---|---|
-| http://localhost:8123 | Watch any version play 1,000 games |
-| http://localhost:8123/play | Play it yourself |
+Then open http://localhost:8123 to watch any version, or http://localhost:8123/play to play the easy game yourself.
 
 | Command | What it does |
 |---|---|
-| `npm run play -- "reason"` | Play 1,000 games with `experiments/with-physics/network.json` and log the result |
-| `npm run play -- hard "reason"` | The same for the harder game |
-| `npm run stress -- v06 v1.4 million` | Test saved versions on 1 million games |
-| `npm run trace -- p03 17` | Show the last moments of one game, frame by frame |
-| `npm run beatable` | Check that the courses can be beaten at all |
+| `npm run play -- hard "reason"` | Play 1,000 games with `experiments/hard-with-physics/network.json` and log the result |
+| `npm run stress -- v1.4 p1.58 million` | Test saved versions on 1 million games |
+| `npm run trace -- p1.50 17` | Show the last moments of one game, frame by frame |
 | `npm test` | Run the tests |
 
-To tune it yourself, edit `network.json` and run `play`. Every changed weight, connection and neuron is logged automatically.
+**Try it yourself:** edit `network.json` and run `play`. Every changed weight, connection and neuron is logged automatically.
 
-## How the blind session was kept blind
+## How the second Claude was kept from seeing the code
 
-Each blind session had a single tool: send a network, get a few lines back. It had no files, no terminal and no internet, and the game ran out of its sight. The exact instructions and start command are in [easy game](experiments/without-physics/session) and [harder game](experiments/hard-without-physics/session).
-
-## Project structure
-
-```
-src/          game, network, logging
-scripts/      the commands above, and the blind session's tool
-viewer/       live page and playable game
-experiments/  every network, change and run from both sessions
-test/         tests
-```
-
-Full logs: [with physics](experiments/with-physics/logs/LOG.md) · [without physics](experiments/without-physics/logs/LOG.md) · [harder game, with physics](experiments/hard-with-physics/logs/LOG.md) · [harder game, without physics](experiments/hard-without-physics/logs/LOG.md)
+It had one tool: send a network, get back games passed, average pipes and what the birds crashed into. It had no files, no terminal and no internet. Its exact instructions are in [`session`](experiments/hard-without-physics/session).
 
 ## Keep in mind
 
-- This is **one attempt each**, on a simple game.
-- In experiment 1, the comparison is not only about physics. The session that could see everything had also tuned a network for an earlier version of the game, and could see exactly where birds crashed.
-- With physics, Claude had solved an early version of the harder game once before.
-- In experiment 1, the blind session was three separate sessions. Each was given the earlier results and a larger number of games.
-- Claude already knows roughly how Flappy Bird works.
+- This was **one attempt each**.
+- The second Claude was **not fully blind**. It recognised the physics from common Flappy Bird clones. It was also told one thing along the way: that the first pipe starts further away, and how far apart the others are.
+- The first Claude had already solved this game once, with a slightly bigger network.
+
+## Where things are
+
+```
+experiments/  every network, change and run
+  hard-with-physics/      with the code, v1.0 to v1.4
+  hard-without-physics/   without the code, p1.0 to p1.58
+  with-physics/           an earlier, easier game, v00 to v06
+  without-physics/        the same easier game, p00 to p12
+src/          game, network, logging
+scripts/      the commands above, and the second Claude's tool
+viewer/       live page and playable game
+test/         tests
+```
+
+Full logs: [with the code](experiments/hard-with-physics/logs/LOG.md) · [without the code](experiments/hard-without-physics/logs/LOG.md)
+
+<details><summary>The earlier, easier game</summary>
+
+The pipes are further apart, and a single neuron is enough: `flap if heightDiff + 0.12 × distance > 0.355`. That network (v06) also played 10 million games without a crash. The Claude without the code reached the same design (p12) and crashed 9 times in 10 million. Since one neuron is only a straight-line rule, the harder game followed.
+
+Logs: [with the code](experiments/with-physics/logs/LOG.md) · [without the code](experiments/without-physics/logs/LOG.md)
+
+</details>
 
 ## Related work
 
-Having a language model write network weights directly is now called [weight-space programming](https://rikiyat.github.io/blog/weight-space-programming/). Researchers have used it on much larger networks, including [robot policies](https://arxiv.org/abs/2612.14417) and [a tractor](https://arxiv.org/abs/2611.21958).
+Having a language model write network weights directly is called [weight-space programming](https://rikiyat.github.io/blog/weight-space-programming/). Researchers use it on much larger networks.
 
-## Credits
+## Credits and license
 
-The easy game's sizes and physics, and all artwork, come from [FlappyLearning](https://github.com/xviniette/FlappyLearning) by Vincent Bazia (MIT, [license](viewer/img/LICENSE.txt)). The harder game's sizes and physics follow [FlapPyBird](https://github.com/sourabhv/FlapPyBird) (MIT).
-
-## License
-
-[MIT](LICENSE) for this project's code. The artwork has [its own notice](viewer/img/LICENSE.txt).
+Artwork, and the easier game's physics: [FlappyLearning](https://github.com/xviniette/FlappyLearning) by Vincent Bazia (MIT, [notice](viewer/img/LICENSE.txt)). The harder game's physics follow [FlapPyBird](https://github.com/sourabhv/FlapPyBird) (MIT). This project's code is [MIT](LICENSE) licensed.
